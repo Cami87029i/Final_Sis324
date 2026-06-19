@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#0f172a] text-[#f8fafc]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFMS Petrol - Control de Carburantes</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        accent: '#8da2bb',       // Soft slate blue (Primary Accent)
+                        steelDark: '#334155',    // Muted slate gray
+                        cream: '#f8fafc',        // White-slate main text
+                        sage: '#8fad8f',         // Muted soft green
+                        peach: '#d9a75d',        // Muted gold
+                        coral: '#d96b52',        // Muted rust red
+                        stationDb: '#0f172a',    // Slate 950
+                        stationPanel: '#1e293b', // Slate 800
+                        stationBorder: '#334155',// Slate 700
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Muted and calm panel styles */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(141, 162, 187, 0.15);
+        }
+        .glow-accent {
+            box-shadow: 0 0 15px rgba(141, 162, 187, 0.08);
+        }
+        .glow-coral {
+            box-shadow: 0 0 15px rgba(217, 107, 82, 0.1);
+        }
+        .glow-sage {
+            box-shadow: 0 0 15px rgba(143, 173, 143, 0.08);
+        }
+        .wave-container {
+            position: relative;
+            overflow: hidden;
+        }
+        .wave-gasolina {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(141, 162, 187, 0.3) 0%, rgba(51, 65, 85, 0.7) 100%);
+            transition: height 0.5s ease-in-out;
+        }
+        .wave-diesel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(217, 167, 93, 0.3) 0%, rgba(217, 107, 82, 0.7) 100%);
+            transition: height 0.5s ease-in-out;
+        }
+        .pulse-coral {
+            animation: pulse-coral 2.5s infinite;
+        }
+        @keyframes pulse-coral {
+            0% { box-shadow: 0 0 0 0 rgba(217, 107, 82, 0.4); }
+            70% { box-shadow: 0 0 0 8px rgba(217, 107, 82, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(217, 107, 82, 0); }
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans selection:bg-accent selection:text-stationDb">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-[#182235] to-[#0f172a]">
+        <div class="w-full max-w-md space-y-8 glass-panel p-8 rounded-2xl shadow-xl glow-accent">
+            <div class="text-center">
+                <!-- Logo -->
+                <div class="inline-flex items-center justify-center p-3 bg-gradient-to-tr from-accent to-steelDark rounded-2xl shadow-md mb-4">
+                    <svg class="h-10 w-10 text-stationDb" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-extrabold tracking-tight text-cream">
+                    CFMS Petrol
+                </h1>
+                <p class="mt-2 text-sm text-accent">
+                    Sistema de Venta Controlada de Carburantes
+                </p>
+            </div>
+            
+            <form class="mt-8 space-y-6" id="login-form">
+                <div class="space-y-4">
+                    <div>
+                        <label for="login-operator" class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Operador en Turno</label>
+                        <select id="login-operator" class="w-full bg-[#151f30] border border-stationBorder text-cream rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-accent transition" required>
+                            <option value="">Seleccione operador...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="login-password" class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Contraseña / PIN</label>
+                        <input id="login-password" type="password" placeholder="••••" class="w-full bg-[#151f30] border border-stationBorder text-cream rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-accent tracking-widest text-center transition" required>
+                    </div>
+                </div>
+
+                <!-- Credenciales de ayuda para pruebas -->
+                <div class="bg-[#151f30]/65 border border-stationBorder rounded-xl p-4 text-center text-xs text-accent">
+                    <span class="font-bold text-peach block mb-1.5">Credenciales de Prueba:</span>
+                    <div class="space-y-1">
+                        <div>Administrador: PIN <code class="bg-[#0f172a] px-1.5 py-0.5 rounded text-cream font-mono">admin123</code></div>
+                        <div>Pista Norte: PIN <code class="bg-[#0f172a] px-1.5 py-0.5 rounded text-cream font-mono">1234</code></div>
+                        <div>Pista Sur: PIN <code class="bg-[#0f172a] px-1.5 py-0.5 rounded text-cream font-mono">5678</code></div>
+                    </div>
+                </div>
+
+                <div id="login-error" class="hidden text-sm text-coral bg-coral/10 border border-coral/20 px-4 py-3 rounded-xl text-center font-bold">
+                    Credenciales incorrectas.
+                </div>
+
+                <button type="submit" class="w-full py-4 px-4 bg-accent hover:bg-cream text-stationDb font-extrabold rounded-xl transition shadow focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-stationDb focus:ring-accent transform active:scale-[0.98]">
+                    Iniciar Turno
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP SCREEN -->
+    <div id="app-screen" class="hidden flex-1 flex flex-col overflow-hidden bg-[#0f172a]">
+        <!-- HEADER -->
+        <header class="bg-[#182235]/95 border-b border-stationBorder backdrop-blur-md px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 z-10 shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-gradient-to-tr from-accent to-steelDark rounded-xl shadow-sm">
+                    <svg class="h-6 w-6 text-stationDb" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-cream" id="header-station-name">
+                        CFMS Petrol
+                    </h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="h-2 w-2 rounded-full bg-sage animate-pulse"></span>
+                        <span class="text-xs text-accent" id="header-station-meta">NIT: -- | --</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <nav class="flex bg-[#0b101d] p-1.5 rounded-xl border border-stationBorder/70">
+                <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg text-accent hover:text-cream transition active bg-accent !text-stationDb shadow">
+                    Nueva Venta
+                </button>
+                <button onclick="switchTab('tanques')" id="tab-tanques" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg text-accent hover:text-cream transition">
+                    Tanques
+                </button>
+                <button onclick="switchTab('ingresos')" id="tab-ingresos" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg text-accent hover:text-cream transition">
+                    Ingresos
+                </button>
+                <button onclick="switchTab('config')" id="tab-config" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg text-accent hover:text-cream transition">
+                    Configuración
+                </button>
+                <button onclick="switchTab('actividad')" id="tab-actividad" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg text-accent hover:text-cream transition">
+                    Actividad
+                </button>
+            </nav>
+
+            <!-- Operator Logged Info -->
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <span class="block text-[10px] text-accent/60 font-semibold uppercase tracking-wider">Operador</span>
+                    <span class="block text-sm font-bold text-cream" id="header-operator-name">Nombre Operador</span>
+                </div>
+                <button onclick="logout()" class="flex items-center gap-2 px-4 py-2 bg-coral/10 hover:bg-coral hover:text-stationDb text-coral font-bold text-xs rounded-xl transition border border-coral/20 shadow-sm" title="Cerrar Sesión y salir">
+                    <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    <span>Cerrar Sesión</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- CONTAINER FOR MAIN CONTENT -->
+        <main class="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-[#121c2c] to-[#0f172a]">
+            
+            <!-- VISTA: NUEVA VENTA (TERMINAL) -->
+            <div id="view-ventas" class="tab-content max-w-6xl mx-auto space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- Formulario de venta (Col 7) -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="glass-panel p-6 rounded-2xl glow-accent space-y-5">
+                            <h2 class="text-lg font-bold text-accent flex items-center gap-2 border-b border-stationBorder/40 pb-3">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                                Terminal de Despacho
+                            </h2>
+
+                            <form id="venta-form" class="space-y-5" onsubmit="procesarVenta(event)">
+                                <!-- Placa -->
+                                <div>
+                                    <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Placa del Vehículo</label>
+                                    <div class="relative rounded-xl shadow-sm">
+                                        <input type="text" id="venta-placa" placeholder="123ABC" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-4 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent text-xl font-bold tracking-wider uppercase transition" required>
+                                        <button type="button" onclick="consultarPlaca()" class="absolute inset-y-1.5 right-1.5 px-4 bg-[#1e293b] hover:bg-[#2e3e56] text-accent hover:text-cream font-semibold rounded-lg text-sm transition border border-stationBorder">
+                                            Consultar
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Dynamic Auto-registration fields -->
+                                <div id="auto-reg-panel" class="hidden p-5 bg-steelDark/10 border border-accent/15 rounded-xl space-y-4">
+                                    <div class="flex items-center gap-2 text-peach text-sm font-semibold">
+                                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+                                        Auto-registro: Nuevo Cliente & Vehículo
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-1.5">Cédula / NIT</label>
+                                            <input type="text" id="reg-nit" placeholder="NIT / CI" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-1.5">Nombre / Razón Social</label>
+                                            <input type="text" id="reg-nombre" placeholder="Nombre completo" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent">
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-1.5">Tipo de Cliente</label>
+                                            <select id="reg-tipo" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent">
+                                                <option value="Particular">Particular</option>
+                                                <option value="Transporte Público">Transporte Público</option>
+                                                <option value="Empresa">Empresa</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Tank selection -->
+                                <div>
+                                    <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Seleccionar Carburante / Tanque</label>
+                                    <select id="venta-tanque" onchange="seleccionarTanque()" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-accent transition" required>
+                                        <option value="">Seleccione un carburante...</option>
+                                    </select>
+                                </div>
+
+                                <!-- Quantity requested -->
+                                <div>
+                                    <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Cantidad de Litros a Despachar</label>
+                                    <input type="number" id="venta-litros" step="0.01" min="0.01" placeholder="0.00" oninput="validarCantidadVenta()" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3.5 text-xl font-bold focus:outline-none focus:ring-2 focus:ring-accent transition" required>
+                                </div>
+
+                                <!-- Alertas visuales dinámicas -->
+                                <div id="venta-alerta-stock" class="hidden text-sm text-coral bg-coral/10 border border-coral/20 px-4 py-3.5 rounded-xl font-bold">
+                                    ¡Alerta! El tanque no cuenta con stock suficiente.
+                                </div>
+                                <div id="venta-alerta-cupo" class="hidden text-sm text-coral bg-coral/10 border border-coral/20 px-4 py-3.5 rounded-xl font-bold">
+                                    ¡Venta Bloqueada! La cantidad supera el cupo permitido semanal.
+                                </div>
+
+                                <!-- Submit button -->
+                                <button type="submit" id="btn-procesar-venta" class="w-full py-4.5 px-4 bg-accent hover:bg-cream text-stationDb font-extrabold text-lg rounded-xl transition shadow focus:outline-none focus:ring-2 focus:ring-accent transform active:scale-[0.98]">
+                                    Procesar Venta
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Visualización del cupo (Col 5) -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <!-- Client & Limit details -->
+                        <div class="glass-panel p-6 rounded-2xl glow-accent space-y-5 min-h-[320px] flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-base font-bold text-accent border-b border-stationBorder pb-2 mb-3">Información del Consumidor</h3>
+                                <div id="client-info-default" class="text-accent/50 text-center py-12">
+                                    <svg class="h-12 w-12 mx-auto mb-2 text-steelDark/50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM8 8a2 2 0 114 0 2 2 0 01-4 0zM18 16a6 6 0 00-12 0v1h12v-1z" /></svg>
+                                    Ingrese o busque una placa para consultar sus límites.
+                                </div>
+                                <div id="client-info-display" class="hidden space-y-4">
+                                    <div class="flex justify-between items-center bg-[#131b28]/65 p-3 rounded-lg border border-stationBorder">
+                                        <div>
+                                            <span class="text-[10px] text-accent/60 uppercase tracking-wider block">Cliente</span>
+                                            <span class="text-sm font-bold text-cream" id="display-client-name">Juan Perez Lopez</span>
+                                        </div>
+                                        <span class="px-2.5 py-1 text-xs font-bold rounded-full bg-sage/10 text-sage border border-sage/20 uppercase tracking-wider" id="display-client-status">Activo</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div class="bg-[#131b28]/65 p-3 rounded-lg border border-stationBorder">
+                                            <span class="text-[10px] text-accent/60 uppercase tracking-wider block">Cédula / NIT</span>
+                                            <span class="text-sm font-bold text-cream" id="display-client-nit">7654321</span>
+                                        </div>
+                                        <div class="bg-[#131b28]/65 p-3 rounded-lg border border-stationBorder">
+                                            <span class="text-[10px] text-accent/60 uppercase tracking-wider block">Tipo Cliente</span>
+                                            <span class="text-sm font-bold text-cream" id="display-client-type">Particular</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Limit info visual gauges -->
+                                    <div class="pt-2 space-y-3">
+                                        <div class="flex justify-between text-xs font-bold">
+                                            <span class="text-accent/70">Cupo Consumido (últimos 7 días)</span>
+                                            <span class="text-cream" id="gauge-consumed-text">0.00 L / 120.00 L</span>
+                                        </div>
+                                        <!-- Progress bar -->
+                                        <div class="w-full bg-[#0a0f1b] rounded-full h-3 border border-stationBorder overflow-hidden">
+                                            <div id="gauge-progress-bar" class="bg-gradient-to-r from-accent to-steelDark h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                                        </div>
+                                        <div class="flex justify-between items-center text-xs">
+                                            <span class="text-accent/50" id="display-limit-type">Regla: Calculado</span>
+                                            <span class="text-sage font-bold" id="gauge-pct">0% consumido</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Remaining balance card -->
+                            <div id="cupo-disponible-panel" class="hidden bg-gradient-to-br from-[#1a2638] to-[#121b29] p-4.5 rounded-xl border border-accent/15">
+                                <span class="block text-xs font-semibold text-accent/75 uppercase tracking-wider">Cupo Disponible de Venta</span>
+                                <span class="text-3xl font-extrabold text-peach block mt-1" id="display-cupo-disponible">110.00 <span class="text-sm font-normal text-cream">Litros</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- VISTA: TANQUES -->
+            <div id="view-tanques" class="tab-content hidden max-w-6xl mx-auto space-y-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl font-bold tracking-tight text-accent flex items-center gap-2">
+                        <svg class="h-6 w-6 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
+                        Niveles de Tanques en Pista
+                    </h2>
+                    <span class="text-xs text-accent bg-[#1e293b] border border-stationBorder px-3.5 py-2 rounded-lg flex items-center gap-2 shadow-sm">
+                        <span class="h-2 w-2 rounded-full bg-sage animate-pulse"></span> Actualización Automática
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="tanques-grid">
+                    <!-- Tank cards rendered dynamically by JavaScript -->
+                </div>
+            </div>
+
+            <!-- VISTA: INGRESOS -->
+            <div id="view-ingresos" class="tab-content hidden max-w-4xl mx-auto space-y-6">
+                <div class="glass-panel p-6 rounded-2xl glow-accent space-y-5">
+                    <h2 class="text-lg font-bold text-accent flex items-center gap-2 border-b border-stationBorder/40 pb-3">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
+                        Registro de Reabastecimiento por Cisternas
+                    </h2>
+
+                    <form id="ingreso-form" class="space-y-4" onsubmit="procesarIngreso(event)">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Tanque Destino</label>
+                                <select id="ingreso-tanque" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                                    <!-- Dynamic -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Litros Ingresados</label>
+                                <input type="number" id="ingreso-litros" step="0.01" min="0.01" placeholder="0.00" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Nro. de Factura / Remisión</label>
+                            <input type="text" id="ingreso-factura" placeholder="Nro Factura" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                        </div>
+
+                        <div id="ingreso-success" class="hidden text-sm text-sage bg-sage/10 border border-sage/20 px-4 py-3 rounded-xl text-center font-bold">
+                            Ingreso registrado y stock actualizado con éxito.
+                        </div>
+
+                        <button type="submit" class="w-full py-4 px-4 bg-accent hover:bg-cream text-stationDb font-extrabold rounded-xl transition shadow">
+                            Registrar Ingreso Combustible
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- VISTA: CONFIGURACION -->
+            <div id="view-config" class="tab-content hidden max-w-4xl mx-auto space-y-6">
+                <div class="glass-panel p-6 rounded-2xl glow-accent space-y-5">
+                    <h2 class="text-lg font-bold text-accent flex items-center gap-2 border-b border-stationBorder/40 pb-3">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                        Parámetros Institucionales CFMS Petrol
+                    </h2>
+
+                    <form id="config-form" class="space-y-4" onsubmit="guardarConfiguracion(event)">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Nombre de la Estación / Identidad</label>
+                                <input type="text" id="config-nombre" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">NIT Estación</label>
+                                <input type="text" id="config-nit" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Dirección</label>
+                                <input type="text" id="config-direccion" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Ciudad</label>
+                                <input type="text" id="config-ciudad" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Datos de Contacto</label>
+                            <input type="text" id="config-contacto" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-stationBorder pt-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Factor de Holgura (%)</label>
+                                <div class="relative rounded-xl shadow-sm">
+                                    <input type="number" id="config-holgura" min="0" max="100" placeholder="10" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                                    <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                        <span class="text-accent font-bold text-sm">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-accent uppercase tracking-wider mb-2">Cupo Base Nuevo Cliente (Litros Semanal)</label>
+                                <div class="relative rounded-xl shadow-sm">
+                                    <input type="number" id="config-cupo-nuevo" step="0.01" min="0" placeholder="150" class="w-full bg-[#131b28] border border-stationBorder text-cream rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent" required>
+                                    <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                        <span class="text-accent font-bold text-sm">Litros</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="config-success" class="hidden text-sm text-sage bg-sage/10 border border-sage/20 px-4 py-3 rounded-xl text-center font-bold">
+                            Configuración actualizada con éxito.
+                        </div>
+
+                        <button type="submit" class="w-full py-4 px-4 bg-accent hover:bg-cream text-stationDb font-extrabold rounded-xl transition shadow">
+                            Guardar Parámetros Globales
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- VISTA: ACTIVIDAD RECIENTE -->
+            <div id="view-actividad" class="tab-content hidden max-w-6xl mx-auto space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- Últimas Ventas -->
+                    <div class="glass-panel p-6 rounded-2xl glow-accent space-y-4">
+                        <h2 class="text-lg font-bold text-accent flex items-center gap-2 border-b border-stationBorder pb-3">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            Historial Reciente de Ventas
+                        </h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="text-accent/60 border-b border-stationBorder">
+                                        <th class="py-2.5 font-bold uppercase tracking-wider">Fecha / Hora</th>
+                                        <th class="py-2.5 font-bold uppercase tracking-wider">Placa</th>
+                                        <th class="py-2.5 font-bold uppercase tracking-wider">Carburante</th>
+                                        <th class="py-2.5 font-bold uppercase tracking-wider text-right">Cantidad</th>
+                                        <th class="py-2.5 font-bold uppercase tracking-wider text-right">Operador</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-ventas-recent" class="divide-y divide-stationBorder/30">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Últimos Ingresos -->
+                    <div class="glass-panel p-6 rounded-2xl glow-accent space-y-4">
+                        <h2 class="text-lg font-bold text-sage flex items-center gap-2 border-b border-stationBorder pb-3">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414a1 1 0 01.707-.293H20" /></svg>
+                            Abastecimientos por Cisterna
+                        </h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="text-accent/60 border-b border-stationBorder">
+                                        <th class="py-2.5 font-bold uppercase tracking-wider">Fecha / Hora</th>
+                                        <th class="py-2.5 font-bold uppercase tracking-wider">Tanque</th>
+                                        <th class="py-2.5 font-bold uppercase tracking-wider">Factura</th>
+                                        <th class="py-2.5 font-bold uppercase tracking-wider text-right">Cantidad</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-ingresos-recent" class="divide-y divide-stationBorder/30">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- TICKET MODAL -->
+    <div id="ticket-modal" class="hidden fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-[#050811]/90 backdrop-blur-md">
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 shadow-2xl glow-sage transform scale-95 transition-all duration-300">
+            <!-- Header Ticket -->
+            <div class="text-center space-y-1 pb-4 border-b border-dashed border-stationBorder">
+                <span class="inline-flex items-center justify-center p-2.5 bg-sage/10 text-sage rounded-full mb-2">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                </span>
+                <h3 class="text-lg font-extrabold tracking-tight text-cream uppercase" id="ticket-estacion">CFMS PETROL</h3>
+                <p class="text-[10px] text-accent/70" id="ticket-dir">Av. Las Américas Nro. 120</p>
+                <p class="text-[10px] text-accent/70" id="ticket-nit-estacion">NIT: 1029384756</p>
+                <p class="text-[10px] text-accent/70" id="ticket-fecha">Fecha: 19/06/2026 10:15</p>
+            </div>
+            
+            <!-- Ticket body -->
+            <div class="py-4 space-y-2.5 text-xs">
+                <div class="flex justify-between">
+                    <span class="text-accent/60">Transacción Nro:</span>
+                    <span class="font-bold text-cream" id="ticket-id">000123</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-accent/60">Vehículo Placa:</span>
+                    <span class="font-bold text-cream uppercase text-sm tracking-wider" id="ticket-placa">123-ABC</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-accent/60">Cliente:</span>
+                    <span class="font-bold text-cream" id="ticket-cliente">Juan Perez Lopez</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-accent/60">Cédula/NIT:</span>
+                    <span class="font-bold text-cream" id="ticket-nit-cliente">7654321</span>
+                </div>
+                <div class="flex justify-between border-t border-stationBorder pt-2.5">
+                    <span class="text-accent/60">Carburante:</span>
+                    <span class="font-bold text-cream" id="ticket-carburante">Gasolina</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-accent/60">Tanque:</span>
+                    <span class="font-bold text-cream" id="ticket-tanque-id">Tanque T-01</span>
+                </div>
+                <div class="flex justify-between items-center text-sm border-t border-stationBorder pt-2.5">
+                    <span class="font-bold text-accent">CANTIDAD:</span>
+                    <span class="text-xl font-extrabold text-peach" id="ticket-cantidad">50.00 L</span>
+                </div>
+            </div>
+
+            <!-- Quota update on ticket -->
+            <div class="p-3.5 bg-[#131b28]/80 rounded-xl border border-stationBorder text-[10px] space-y-1">
+                <div class="flex justify-between text-accent/70">
+                    <span>Límite Semanal Autorizado:</span>
+                    <span class="font-semibold text-cream" id="ticket-limit">120.00 L</span>
+                </div>
+                <div class="flex justify-between text-accent/70">
+                    <span>Consumido a la fecha:</span>
+                    <span class="font-semibold text-cream" id="ticket-consumed">50.00 L</span>
+                </div>
+                <div class="flex justify-between text-peach font-bold border-t border-stationBorder pt-1 mt-1">
+                    <span>Saldo Disponible:</span>
+                    <span id="ticket-available">70.00 L</span>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-stationBorder flex justify-between gap-3 text-xs">
+                <span class="text-accent/65">Operador: <span class="font-semibold text-cream" id="ticket-operador">Juan P.</span></span>
+            </div>
+
+            <!-- Print/Close action -->
+            <div class="mt-6 flex gap-3">
+                <button onclick="window.print()" class="flex-1 py-2.5 bg-[#1e293b] hover:bg-[#2e3e56] text-cream font-bold rounded-xl transition border border-stationBorder">
+                    Imprimir
+                </button>
+                <button onclick="closeTicket()" class="flex-1 py-2.5 bg-accent hover:bg-cream text-stationDb font-bold rounded-xl transition">
+                    Terminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT APPLICATION LOGIC -->
+    <script>
+        let currentOperator = null;
+        let activeTab = 'ventas';
+        let tanquesList = [];
+        let configData = {};
+        let currentPlateResult = null;
+
+        // Run when window loads
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+
+        async function initApp() {
+            // Load operators for login screen dropdown
+            await loadOperators();
+            
+            // Check if operator is already saved in session storage
+            const savedOp = sessionStorage.getItem('operator');
+            if (savedOp) {
+                currentOperator = JSON.parse(savedOp);
+                showAppScreen();
+            } else {
+                showLoginScreen();
+            }
+        }
+
+        // Screen management
+        function showLoginScreen() {
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        function showAppScreen() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            document.getElementById('header-operator-name').textContent = currentOperator.nombre_completo;
+            
+            // Initial loads
+            loadConfig();
+            loadTanques();
+            loadRecentActivity();
+            
+            // Default View reset
+            switchTab('ventas');
+        }
+
+        // Operators loading
+        async function loadOperators() {
+            try {
+                const response = await fetch('/api/operadores');
+                const list = await response.json();
+                const select = document.getElementById('login-operator');
+                
+                // Clear existing
+                select.innerHTML = '<option value="">Seleccione operador...</option>';
+                
+                list.forEach(op => {
+                    const opt = document.createElement('option');
+                    opt.value = op.usuario;
+                    opt.textContent = op.nombre_completo;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Error loading operators", err);
+            }
+        }
+
+        // Login handler
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const usuario = document.getElementById('login-operator').value;
+            const contrasenia = document.getElementById('login-password').value;
+            
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, contrasenia })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    currentOperator = data.operador;
+                    sessionStorage.setItem('operator', JSON.stringify(currentOperator));
+                    showAppScreen();
+                } else {
+                    showLoginError(data.error || "Credenciales inválidas");
+                }
+            } catch (err) {
+                showLoginError("Error de comunicación con el servidor");
+            }
+        });
+
+        function showLoginError(msg) {
+            const errDiv = document.getElementById('login-error');
+            errDiv.textContent = msg;
+            errDiv.classList.remove('hidden');
+        }
+
+        // Logout
+        function logout() {
+            sessionStorage.removeItem('operator');
+            currentOperator = null;
+            showLoginScreen();
+        }
+
+        // Tab Switching
+        function switchTab(tabId) {
+            activeTab = tabId;
+            
+            // Hide all views
+            document.querySelectorAll('.tab-content').forEach(view => {
+                view.classList.add('hidden');
+            });
+            
+            // Show active view
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            
+            // Update active style of buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-4 py-2 text-sm font-semibold rounded-lg text-accent hover:text-cream transition";
+            });
+            
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "tab-btn px-4 py-2 text-sm rounded-lg transition bg-accent text-stationDb font-bold shadow";
+            }
+
+            // Custom tab refresh functions
+            if (tabId === 'tanques') {
+                loadTanques();
+            } else if (tabId === 'actividad') {
+                loadRecentActivity();
+            } else if (tabId === 'ventas') {
+                clearVentaForm();
+                loadTanquesDropdown();
+            }
+        }
+
+        // Config functions
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                configData = await response.json();
+                
+                // Update UI text headers
+                document.getElementById('header-station-name').textContent = configData.nombre_estacion;
+                document.getElementById('header-station-meta').textContent = `NIT: ${configData.nit} | ${configData.ciudad}`;
+                
+                // Set forms
+                document.getElementById('config-nombre').value = configData.nombre_estacion;
+                document.getElementById('config-nit').value = configData.nit;
+                document.getElementById('config-direccion').value = configData.direccion;
+                document.getElementById('config-ciudad').value = configData.ciudad;
+                document.getElementById('config-contacto').value = configData.datos_contacto;
+                document.getElementById('config-holgura').value = Math.round(configData.factor_holgura * 100);
+                document.getElementById('config-cupo-nuevo').value = configData.cupo_base_nuevo_cliente;
+            } catch (err) {
+                console.error("Error loading config", err);
+            }
+        }
+
+        async function guardarConfiguracion(e) {
+            e.preventDefault();
+            const config = {
+                nombre_estacion: document.getElementById('config-nombre').value,
+                nit: document.getElementById('config-nit').value,
+                direccion: document.getElementById('config-direccion').value,
+                ciudad: document.getElementById('config-ciudad').value,
+                datos_contacto: document.getElementById('config-contacto').value,
+                factor_holgura: parseFloat(document.getElementById('config-holgura').value) / 100,
+                cupo_base_nuevo_cliente: parseFloat(document.getElementById('config-cupo-nuevo').value)
+            };
+            
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showConfigSuccess();
+                    loadConfig(); // Refresh headers
+                }
+            } catch (err) {
+                alert("Error al guardar la configuración");
+            }
+        }
+
+        function showConfigSuccess() {
+            const successDiv = document.getElementById('config-success');
+            successDiv.classList.remove('hidden');
+            setTimeout(() => {
+                successDiv.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Tanks functions
+        async function loadTanques() {
+            try {
+                const response = await fetch('/api/tanques');
+                tanquesList = await response.json();
+                
+                // Draw tanks panel
+                const container = document.getElementById('tanques-grid');
+                container.innerHTML = '';
+                
+                // Dropdown in replenish
+                const replenishSelect = document.getElementById('ingreso-tanque');
+                replenishSelect.innerHTML = '<option value="">Seleccione tanque...</option>';
+
+                tanquesList.forEach(t => {
+                    const isAlert = t.stock_actual < t.stock_minimo_seguridad;
+                    const isNearAlert = t.stock_actual <= (t.stock_minimo_seguridad * 1.30); // within 30% of warning
+                    const fillPct = Math.min(100, Math.max(0, (t.stock_actual / t.capacidad_maxima) * 100));
+                    
+                    let cardBorderClass = "border-stationBorder/60";
+                    let alertBanner = "";
+                    let pulseClass = "";
+                    
+                    if (isAlert) {
+                        cardBorderClass = "border-coral pulse-coral";
+                        pulseClass = "pulse-coral";
+                        alertBanner = `
+                            <div class="bg-coral/10 border border-coral/20 text-coral text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                                <span class="h-2 w-2 rounded-full bg-coral animate-ping"></span>
+                                CRÍTICO: Stock bajo el mínimo de seguridad (${t.stock_minimo_seguridad.toFixed(0)} L)
+                            </div>`;
+                    } else if (isNearAlert) {
+                        cardBorderClass = "border-peach/50";
+                        alertBanner = `
+                            <div class="bg-peach/10 border border-peach/20 text-peach text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                                <span class="h-2 w-2 rounded-full bg-peach"></span>
+                                ADVERTENCIA: Stock cercano al límite mínimo
+                            </div>`;
+                    }
+
+                    const waveColorClass = t.tipo_carburante === 'Diésel' ? 'wave-diesel' : 'wave-gasolina';
+
+                    const card = `
+                        <div class="glass-panel p-6 rounded-2xl shadow-xl flex flex-col justify-between space-y-4 border ${cardBorderClass}">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="text-lg font-bold text-cream">${t.identificador_tanque}</h3>
+                                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md tracking-wider ${t.tipo_carburante === 'Diésel' ? 'bg-peach/10 text-peach' : 'bg-accent/10 text-accent'}">
+                                        ${t.tipo_carburante}
+                                    </span>
+                                </div>
+                                <span class="text-2xl font-black text-cream">${fillPct.toFixed(0)}%</span>
+                            </div>
+
+                            <!-- Tank visual cylinder representation -->
+                            <div class="relative h-28 bg-[#0a0f1b] border border-stationBorder rounded-xl wave-container">
+                                <div class="${waveColorClass}" style="height: ${fillPct}%"></div>
+                                <div class="absolute inset-0 flex flex-col justify-center items-center text-cream z-5 font-medium drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+                                    <span class="text-xl font-bold">${t.stock_actual.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2})} L</span>
+                                    <span class="text-[10px] text-accent/80 uppercase tracking-widest">Stock Disponible</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 text-xs">
+                                <div class="bg-[#0a0f1b]/60 p-2.5 rounded-lg border border-stationBorder">
+                                    <span class="text-accent/55 block">Capacidad Máx</span>
+                                    <span class="font-bold text-cream">${t.capacidad_maxima.toLocaleString('es-ES')} L</span>
+                                </div>
+                                <div class="bg-[#0a0f1b]/60 p-2.5 rounded-lg border border-stationBorder">
+                                    <span class="text-accent/55 block">Mínimo Seguridad</span>
+                                    <span class="font-bold text-cream">${t.stock_minimo_seguridad.toLocaleString('es-ES')} L</span>
+                                </div>
+                            </div>
+
+                            ${alertBanner}
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', card);
+
+                    // Also add option to replenish
+                    const replenishOpt = document.createElement('option');
+                    replenishOpt.value = t.id;
+                    replenishOpt.textContent = `${t.identificador_tanque} (${t.tipo_carburante}) - Stock: ${t.stock_actual.toFixed(1)}L`;
+                    replenishSelect.appendChild(replenishOpt);
+                });
+            } catch (err) {
+                console.error("Error loading tanks", err);
+            }
+        }
+
+        // Fill Tank selection in sale form
+        async function loadTanquesDropdown() {
+            try {
+                const response = await fetch('/api/tanques');
+                tanquesList = await response.json();
+                const select = document.getElementById('venta-tanque');
+                select.innerHTML = '<option value="">Seleccione un carburante...</option>';
+                
+                tanquesList.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = `${t.tipo_carburante} [${t.identificador_tanque}] (Disponible: ${t.stock_actual.toFixed(2)} L)`;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Error loading tank dropdown", err);
+            }
+        }
+
+        // Replenish fuel functions
+        async function procesarIngreso(e) {
+            e.preventDefault();
+            const id_tanque = document.getElementById('ingreso-tanque').value;
+            const cantidad_litros = parseFloat(document.getElementById('ingreso-litros').value);
+            const nro_factura_remision = document.getElementById('ingreso-factura').value;
+            
+            try {
+                const response = await fetch('/api/ingresos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id_tanque, cantidad_litros, nro_factura_remision })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    document.getElementById('ingreso-success').textContent = data.message;
+                    document.getElementById('ingreso-success').classList.remove('hidden');
+                    document.getElementById('ingreso-form').reset();
+                    
+                    setTimeout(() => {
+                        document.getElementById('ingreso-success').classList.add('hidden');
+                    }, 4000);
+                    
+                    loadTanques(); // Refresh values
+                } else {
+                    alert("Error: " + data.error);
+                }
+            } catch (err) {
+                alert("Error al registrar ingreso");
+            }
+        }
+
+        // Plate lookup & UI changes
+        async function consultarPlaca() {
+            const placa = document.getElementById('venta-placa').value.trim();
+            if (!placa) return;
+            
+            try {
+                const response = await fetch(`/api/placa/${encodeURIComponent(placa)}`);
+                const data = await response.json();
+                
+                currentPlateResult = data;
+                
+                const regPanel = document.getElementById('auto-reg-panel');
+                const defaultInfo = document.getElementById('client-info-default');
+                const displayInfo = document.getElementById('client-info-display');
+                const cupoPanel = document.getElementById('cupo-disponible-panel');
+                
+                if (data.registered) {
+                    // Hide auto registration
+                    regPanel.classList.add('hidden');
+                    document.getElementById('reg-nit').required = false;
+                    document.getElementById('reg-nombre').required = false;
+                    
+                    // Show client limits info
+                    defaultInfo.classList.add('hidden');
+                    displayInfo.classList.remove('hidden');
+                    cupoPanel.classList.remove('hidden');
+                    
+                    document.getElementById('display-client-name').textContent = data.cliente.nombre_razon_social;
+                    document.getElementById('display-client-nit').textContent = data.cliente.cedula_nit;
+                    document.getElementById('display-client-type').textContent = data.cliente.tipo_cliente;
+                    
+                    const statusSpan = document.getElementById('display-client-status');
+                    statusSpan.textContent = data.cliente.estado;
+                    if (data.cliente.estado === 'Suspendido') {
+                        statusSpan.className = "px-2.5 py-1 text-xs font-bold rounded-full bg-coral/10 text-coral border border-coral/20 uppercase tracking-wider";
+                    } else {
+                        statusSpan.className = "px-2.5 py-1 text-xs font-bold rounded-full bg-sage/10 text-sage border border-sage/20 uppercase tracking-wider";
+                    }
+
+                    // Progress text & gauge
+                    document.getElementById('gauge-consumed-text').textContent = `${data.consumido_semana.toFixed(2)} L / ${data.limite_semanal.toFixed(2)} L`;
+                    document.getElementById('display-limit-type').textContent = `Regla: ${data.tipo_limite}`;
+                    
+                    const pct = data.limite_semanal > 0 ? (data.consumido_semana / data.limite_semanal) * 100 : 0;
+                    document.getElementById('gauge-pct').textContent = `${pct.toFixed(0)}% consumido`;
+                    
+                    const pBar = document.getElementById('gauge-progress-bar');
+                    pBar.style.width = `${Math.min(100, pct)}%`;
+                    if (pct >= 90) {
+                        pBar.className = "bg-coral h-full rounded-full transition-all duration-500";
+                    } else if (pct >= 70) {
+                        pBar.className = "bg-peach h-full rounded-full transition-all duration-500";
+                    } else {
+                        pBar.className = "bg-gradient-to-r from-accent to-[#475569] h-full rounded-full transition-all duration-500";
+                    }
+                    
+                    document.getElementById('display-cupo-disponible').innerHTML = `${data.cupo_disponible.toFixed(2)} <span class="text-sm font-normal text-cream">Litros</span>`;
+                } else {
+                    // Show auto registration panel
+                    regPanel.classList.remove('hidden');
+                    document.getElementById('reg-nit').required = true;
+                    document.getElementById('reg-nombre').required = true;
+                    
+                    // Reset client info to new client default
+                    defaultInfo.classList.add('hidden');
+                    displayInfo.classList.remove('hidden');
+                    cupoPanel.classList.remove('hidden');
+                    
+                    document.getElementById('display-client-name').textContent = "NUEVO CLIENTE";
+                    document.getElementById('display-client-nit').textContent = "Pendiente registro";
+                    document.getElementById('display-client-type').textContent = "Pendiente";
+                    
+                    const statusSpan = document.getElementById('display-client-status');
+                    statusSpan.textContent = "Sin registrar";
+                    statusSpan.className = "px-2.5 py-1 text-xs font-bold rounded-full bg-peach/10 text-peach border border-peach/20 uppercase tracking-wider";
+                    
+                    // Display base limit
+                    const cupoBase = configData.cupo_base_nuevo_cliente || 150.0;
+                    document.getElementById('gauge-consumed-text').textContent = `0.00 L / ${cupoBase.toFixed(2)} L`;
+                    document.getElementById('display-limit-type').textContent = `Regla: Cupo Base Nuevo Cliente`;
+                    document.getElementById('gauge-pct').textContent = `0% consumido`;
+                    document.getElementById('gauge-progress-bar').style.width = `0%`;
+                    document.getElementById('gauge-progress-bar').className = "bg-gradient-to-r from-accent to-[#475569] h-full rounded-full transition-all duration-500";
+                    
+                    document.getElementById('display-cupo-disponible').innerHTML = `${cupoBase.toFixed(2)} <span class="text-sm font-normal text-cream">Litros</span>`;
+                    
+                    // Mock a currentPlateResult for limit checking
+                    currentPlateResult = {
+                        registered: false,
+                        limite_semanal: cupoBase,
+                        consumido_semana: 0,
+                        cupo_disponible: cupoBase,
+                        cliente: { estado: 'Activo' }
+                    };
+                }
+                
+                // Re-validate fields if quantity was already entered
+                validarCantidadVenta();
+            } catch (err) {
+                console.error("Error checking plate", err);
+            }
+        }
+
+        // Listen for plate field check
+        document.getElementById('venta-placa').addEventListener('blur', () => {
+            consultarPlaca();
+        });
+
+        function seleccionarTanque() {
+            validarCantidadVenta();
+        }
+
+        // Real-time sale limits validator
+        function validarCantidadVenta() {
+            const litrosInput = document.getElementById('venta-litros');
+            const litros = parseFloat(litrosInput.value) || 0;
+            const tankId = document.getElementById('venta-tanque').value;
+            
+            const alertStock = document.getElementById('venta-alerta-stock');
+            const alertCupo = document.getElementById('venta-alerta-cupo');
+            const btnSubmit = document.getElementById('btn-procesar-venta');
+            
+            let stockOk = true;
+            let cupoOk = true;
+            
+            // Check Tank Stock
+            if (tankId && tanquesList.length > 0) {
+                const tank = tanquesList.find(t => t.id == tankId);
+                if (tank) {
+                    if (litros > tank.stock_actual) {
+                        alertStock.textContent = `¡Alerta! Stock insuficiente en el tanque. Stock actual: ${tank.stock_actual.toFixed(2)} L`;
+                        alertStock.classList.remove('hidden');
+                        stockOk = false;
+                    } else {
+                        alertStock.classList.add('hidden');
+                    }
+                }
+            } else {
+                alertStock.classList.add('hidden');
+            }
+            
+            // Check Weekly Cupo
+            if (currentPlateResult) {
+                if (currentPlateResult.cliente && currentPlateResult.cliente.estado === 'Suspendido') {
+                    alertCupo.textContent = `¡Venta Bloqueada! El cliente está SUSPENDIDO en el sistema.`;
+                    alertCupo.classList.remove('hidden');
+                    cupoOk = false;
+                } else if (litros > currentPlateResult.cupo_disponible) {
+                    alertCupo.textContent = `¡Venta Bloqueada! La cantidad supera el cupo semanal disponible de ${currentPlateResult.cupo_disponible.toFixed(2)} L.`;
+                    alertCupo.classList.remove('hidden');
+                    cupoOk = false;
+                } else {
+                    alertCupo.classList.add('hidden');
+                }
+            } else {
+                alertCupo.classList.add('hidden');
+            }
+            
+            // Toggle Button
+            if (stockOk && cupoOk && litros > 0 && tankId && (currentPlateResult || document.getElementById('venta-placa').value.trim())) {
+                btnSubmit.disabled = false;
+                btnSubmit.className = "w-full py-4.5 px-4 bg-accent text-stationDb font-extrabold text-lg rounded-xl transition shadow cursor-pointer transform active:scale-[0.98]";
+            } else {
+                btnSubmit.disabled = true;
+                btnSubmit.className = "w-full py-4.5 px-4 bg-[#1e293b] text-accent/40 font-extrabold text-lg rounded-xl cursor-not-allowed border border-stationBorder transition";
+            }
+        }
+
+        // Process Sales form submit
+        async function procesarVenta(e) {
+            e.preventDefault();
+            
+            const placa = document.getElementById('venta-placa').value.trim();
+            const id_tanque = document.getElementById('venta-tanque').value;
+            const cantidad_litros = parseFloat(document.getElementById('venta-litros').value);
+            
+            if (!placa || !id_tanque || !cantidad_litros) return;
+            
+            const postData = {
+                placa,
+                id_tanque,
+                id_operador: currentOperator.id,
+                cantidad_litros
+            };
+            
+            // If new client is being registered
+            const isRegVisible = !document.getElementById('auto-reg-panel').classList.contains('hidden');
+            if (isRegVisible) {
+                postData.cedula_nit = document.getElementById('reg-nit').value;
+                postData.nombre_razon_social = document.getElementById('reg-nombre').value;
+                postData.tipo_cliente = document.getElementById('reg-tipo').value;
+            }
+            
+            try {
+                const response = await fetch('/api/ventas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(postData)
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    showTicket(data.ticket);
+                    clearVentaForm();
+                } else {
+                    alert("Error en venta: " + data.error);
+                }
+            } catch (err) {
+                alert("Error de red al procesar la venta");
+            }
+        }
+
+        function clearVentaForm() {
+            document.getElementById('venta-form').reset();
+            document.getElementById('auto-reg-panel').classList.add('hidden');
+            document.getElementById('reg-nit').required = false;
+            document.getElementById('reg-nombre').required = false;
+            
+            document.getElementById('client-info-default').classList.remove('hidden');
+            document.getElementById('client-info-display').classList.add('hidden');
+            document.getElementById('cupo-disponible-panel').classList.add('hidden');
+            
+            currentPlateResult = null;
+            validarCantidadVenta();
+        }
+
+        // Ticket visual Modal functions
+        function showTicket(t) {
+            document.getElementById('ticket-estacion').textContent = t.estacion;
+            document.getElementById('ticket-dir').textContent = t.direccion;
+            document.getElementById('ticket-nit-estacion').textContent = `NIT: ${t.nro_factura_estacion}`;
+            document.getElementById('ticket-fecha').textContent = `Fecha: ${t.fecha_hora}`;
+            document.getElementById('ticket-id').textContent = `VENTA-#${String(t.id_venta).padStart(6, '0')}`;
+            document.getElementById('ticket-placa').textContent = t.placa;
+            document.getElementById('ticket-cliente').textContent = t.cliente;
+            document.getElementById('ticket-nit-cliente').textContent = t.nit_cliente;
+            document.getElementById('ticket-carburante').textContent = t.carburante;
+            document.getElementById('ticket-tanque-id').textContent = t.tanque;
+            document.getElementById('ticket-cantidad').textContent = `${t.cantidad_litros.toFixed(2)} L`;
+            
+            document.getElementById('ticket-limit').textContent = `${t.limite_semanal.toFixed(2)} L`;
+            document.getElementById('ticket-consumed').textContent = `${t.consumido_semana.toFixed(2)} L`;
+            document.getElementById('ticket-available').textContent = `${t.cupo_disponible.toFixed(2)} L`;
+            document.getElementById('ticket-operador').textContent = t.operador;
+            
+            document.getElementById('ticket-modal').classList.remove('hidden');
+        }
+
+        // Close ticket modal
+        function closeTicket() {
+            document.getElementById('ticket-modal').classList.add('hidden');
+            // Refresh main interface data
+            loadTanques();
+            loadRecentActivity();
+        }
+
+        // Recent activity loading lists
+        async function loadRecentActivity() {
+            try {
+                // Ventas
+                const rVentas = await fetch('/api/ventas/recientes');
+                const listVentas = await rVentas.json();
+                const tbodyVentas = document.getElementById('table-ventas-recent');
+                tbodyVentas.innerHTML = '';
+                
+                if (listVentas.length === 0) {
+                    tbodyVentas.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-accent/50">Ninguna venta registrada hoy.</td></tr>';
+                } else {
+                    listVentas.forEach(v => {
+                        const tr = `
+                            <tr class="border-b border-[#1b2535] hover:bg-[#253248]/35">
+                                <td class="py-2.5 text-accent/60 font-medium">${v.fecha_hora}</td>
+                                <td class="py-2.5 font-bold text-cream tracking-wider uppercase">${v.placa}</td>
+                                <td class="py-2.5">
+                                    <span class="px-2 py-0.5 text-[9px] font-bold rounded ${v.tipo_carburante === 'Diésel' ? 'bg-peach/10 text-peach' : 'bg-accent/10 text-accent'}">
+                                        ${v.tipo_carburante}
+                                    </span>
+                                </td>
+                                <td class="py-2.5 font-bold text-right text-peach">${v.cantidad_litros.toFixed(2)} L</td>
+                                <td class="py-2.5 text-right text-accent/70">${v.operador.split(' ')[0]}</td>
+                            </tr>
+                        `;
+                        tbodyVentas.insertAdjacentHTML('beforeend', tr);
+                    });
+                }
+
+                // Ingresos
+                const rIngresos = await fetch('/api/ingresos/recientes');
+                const listIngresos = await rIngresos.json();
+                const tbodyIngresos = document.getElementById('table-ingresos-recent');
+                tbodyIngresos.innerHTML = '';
+                
+                if (listIngresos.length === 0) {
+                    tbodyIngresos.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-accent/50">Ningún ingreso registrado.</td></tr>';
+                } else {
+                    listIngresos.forEach(i => {
+                        const tr = `
+                            <tr class="border-b border-[#1b2535] hover:bg-[#253248]/35">
+                                <td class="py-2.5 text-accent/60 font-medium">${i.fecha_hora}</td>
+                                <td class="py-2.5 text-cream font-semibold">${i.identificador_tanque}</td>
+                                <td class="py-2.5 font-medium text-accent/70">${i.nro_factura_remision}</td>
+                                <td class="py-2.5 font-bold text-right text-sage">+${i.cantidad_litros.toLocaleString('es-ES')} L</td>
+                            </tr>
+                        `;
+                        tbodyIngresos.insertAdjacentHTML('beforeend', tr);
+                    });
+                }
+            } catch (err) {
+                console.error("Error loading recent logs", err);
+            }
+        }
+    </script>
+</body>
+</html>

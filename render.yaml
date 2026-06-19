@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: cfms-petrol-app
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    disk:
+      name: sqlite-volume
+      mountPath: /data
+      sizeGB: 1
